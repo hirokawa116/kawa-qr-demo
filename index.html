@@ -3,31 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kawa制作工房｜QRデジタル名刺・店舗紹介ページ デモ一覧</title>
+  <title>kawa制作工房｜QR動くデジタル名刺・店舗紹介 デモ一覧</title>
   <style>
-    body { margin: 0; background: #0c1220; color: #f4f6fa; font-family: "Yu Gothic", sans-serif; display: flex; justify-content: center; padding: 36px 20px; }
+    body { margin: 0; background: #0c1220; color: #f4f6fa; font-family: "Yu Gothic", sans-serif; display: flex; justify-content: center; padding: 32px 18px; }
     .wrap { width: 100%; max-width: 460px; }
-    h1 { font-size: 1.35rem; margin-bottom: 8px; }
-    p { font-size: 0.9rem; color: #a7b4c9; line-height: 1.7; margin-bottom: 24px; }
-    .card { display: block; text-decoration: none; color: inherit; background: #162036; border: 1px solid rgba(234,196,118,0.45); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
-    .tag { display: inline-block; font-size: 0.78rem; color: #0c1220; background: #eac476; padding: 3px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 8px; }
-    .title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
-    .desc { font-size: 0.85rem; color: #b9c5d9; line-height: 1.6; }
+    h1 { font-size: 1.3rem; margin-bottom: 8px; }
+    p { font-size: 0.88rem; color: #a7b4c9; line-height: 1.7; margin-bottom: 22px; }
+    .sec { font-size: 0.82rem; color: #eac476; letter-spacing: 0.08em; margin: 22px 0 10px; font-weight: 700; }
+    .card { display: block; text-decoration: none; color: inherit; background: #162036; border: 1px solid rgba(234,196,118,0.45); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+    .card.sub { border-color: rgba(116,198,255,0.35); background: #121b2d; }
+    .tag { display: inline-block; font-size: 0.76rem; color: #0c1220; background: #eac476; padding: 3px 10px; border-radius: 999px; font-weight: 700; margin-bottom: 8px; }
+    .tag.blue { background: #74c6ff; }
+    .title { font-size: 1.05rem; font-weight: 700; margin-bottom: 5px; }
+    .desc { font-size: 0.83rem; color: #b9c5d9; line-height: 1.6; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>kawa制作工房｜QRデジタル店舗紹介デモ</h1>
-    <p>名刺やポスターのQRコードからスマホでパッと開く、HP不要・月額維持費0円のデジタル紹介ページ見本です。</p>
-    <a class="card" href="./salon_nagi/">
-      <div class="tag">デモ 1｜整体・リラクゼーションサロン</div>
+    <h1>kawa制作工房｜QRデジタル名刺デモ</h1>
+    <p>名刺・ポスターのQRからスマホでパッと開く、HP不要・月額維持費0円のデジタルコンテンツ見本です。</p>
+
+    <div class="sec">NEW｜全画面で動画が動く「QR動くデジタル名刺」</div>
+    <a class="card" href="./salon_video/">
+      <div class="tag">動画版 1｜整体・リラクゼーションサロン</div>
       <div class="title">静寂の整体サロン 凪 — NAGI</div>
-      <div class="desc">30秒疲れチェック・メニュー・vCard連絡先保存・QR表示・下部固定LINE/電話バー</div>
+      <div class="desc">スマホ全画面シネマ動画＋音ON/OFF＋半透明LINE予約＆詳細シート</div>
     </a>
-    <a class="card" href="./reform_yui/">
-      <div class="tag">デモ 2｜建築・リフォーム工務店</div>
+    <a class="card" href="./reform_video/">
+      <div class="tag">動画版 2｜建築・リフォーム工務店</div>
       <div class="title">匠と暮らしの工務店 結 — YUI</div>
-      <div class="desc">指で動かせるビフォーアフター比較スライダー・30秒概算目安・vCard保存・QR表示</div>
+      <div class="desc">Before→After光のワイプ変身動画＋LINE写真相談＆費用目安シート</div>
+    </a>
+
+    <div class="sec">じっくり読める「スマホ店舗紹介ページ」</div>
+    <a class="card sub" href="./salon_nagi/">
+      <div class="tag blue">紹介ページ 1｜整体サロン</div>
+      <div class="title">凪 — NAGI（30秒疲れチェック付き）</div>
+      <div class="desc">疲れ部位タップ診断・メニュー・vCard連絡先保存・QR表示</div>
+    </a>
+    <a class="card sub" href="./reform_yui/">
+      <div class="tag blue">紹介ページ 2｜リフォーム工務店</div>
+      <div class="title">工務店 結 — YUI（手動比較スライダー付き）</div>
+      <div class="desc">指で動かせるビフォーアフター比較・30秒概算シミュレーター</div>
     </a>
   </div>
 </body>

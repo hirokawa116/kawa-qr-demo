@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>【動画版】静寂の整体サロン 凪 — NAGI｜QR動くデジタル名刺</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #d6b26a;
+      --deep: #0b1613;
+      --glass: rgba(11, 22, 19, 0.56);
+      --border: rgba(244, 241, 234, 0.22);
+      --font-serif: "Shippori Mincho", serif;
+      --font-sans: "Zen Kaku Gothic New", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #050a08;
+      color: #f6f4ee;
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--deep);
+      overflow: hidden;
+      box-shadow: 0 0 80px rgba(0,0,0,0.8);
+    }
+    video.bg-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .top-hud {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      letter-spacing: 0.16em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .hud-actions { display: flex; gap: 8px; }
+    .pill-btn {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: #f6f4ee;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .pill-btn.on { border-color: var(--gold); color: var(--gold); }
+
+    .bottom-hud {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .caption-chip {
+      align-self: center;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      background: rgba(11, 22, 19, 0.55);
+      border: 1px solid rgba(214, 178, 106, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .cta-primary {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 15px;
+      border-radius: 10px;
+      background: var(--gold);
+      color: #101916;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      letter-spacing: 0.06em;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .cta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .cta-glass {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: #f6f4ee;
+      padding: 12px 6px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* Slide-up detail sheet */
+    .sheet {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      max-height: 78dvh;
+      background: rgba(14, 26, 23, 0.96);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(214, 178, 106, 0.45);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 20px calc(24px + env(safe-area-inset-bottom));
+      transform: translateY(105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30;
+      overflow-y: auto;
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet-bar {
+      width: 40px; height: 4px;
+      background: rgba(255,255,255,0.28);
+      border-radius: 99px;
+      margin: 0 auto 14px;
+    }
+    .sheet-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .sheet-title { font-family: var(--font-serif); font-size: 1.15rem; color: var(--gold); }
+    .sheet-close {
+      background: transparent; border: 1px solid var(--border); color: #fff;
+      padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; cursor: pointer;
+    }
+    .menu-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.12);
+      font-size: 0.9rem;
+    }
+    .price { color: var(--gold); font-weight: 700; }
+    .note { margin-top: 14px; font-size: 0.78rem; color: #a9bab3; line-height: 1.65; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <video class="bg-video" src="salon_movie.mp4" autoplay loop muted playsinline></video>
+
+    <header class="top-hud">
+      <div class="brand">凪 — NAGI</div>
+      <div class="hud-actions">
+        <button class="pill-btn" id="soundBtn">音 OFF</button>
+        <a class="pill-btn" href="../salon_nagi/" style="text-decoration:none;">紹介ページへ</a>
+      </div>
+    </header>
+
+    <div class="bottom-hud">
+      <div class="caption-chip">QR動くデジタル名刺・店舗案内（デモ）</div>
+      <a class="cta-primary" href="#" onclick="alert('本番では公式LINEの予約画面が1タップで開きます'); return false;">LINEで空き状況を見る</a>
+      <div class="cta-row">
+        <button class="cta-glass" id="openSheet">メニュー・料金</button>
+        <a class="cta-glass" href="tel:09000000000">電話する</a>
+        <button class="cta-glass" id="saveVcard">名刺を保存</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="detailSheet">
+      <div class="sheet-bar"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">施術メニュー・店舗情報</div>
+        <button class="sheet-close" id="closeSheet">映像に戻る</button>
+      </div>
+      <div class="menu-row"><span>整え整体 スタンダード 60分</span><span class="price">¥6,800</span></div>
+      <div class="menu-row"><span>深い休息 ロングケア 90分</span><span class="price">¥9,800</span></div>
+      <div class="menu-row"><span>頭と目元のリセット 40分</span><span class="price">¥4,800</span></div>
+      <div class="note">
+        営業時間：10:00〜21:00（完全予約制・駐車場2台）<br />
+        所在地：〇〇市〇〇町 1-2-3<br />
+        ※kawa制作工房「QR動くデジタル名刺」サンプルデモです。名刺やポスターのQRからYouTube広告なしで直接再生されます。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sheet = document.getElementById("detailSheet");
+    document.getElementById("openSheet").addEventListener("click", () => sheet.classList.add("open"));
+    document.getElementById("closeSheet").addEventListener("click", () => sheet.classList.remove("open"));
+
+    // 優しいアンビエント和音（Web Audio API）
+    let ctx = null, playing = false, nodes = [];
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.addEventListener("click", () => {
+      if (!playing) {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.001, ctx.currentTime);
+        master.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 1.2);
+        master.connect(ctx.destination);
+        [264, 396, 528].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          osc.connect(master);
+          osc.start();
+          nodes.push(osc);
+        });
+        nodes.push(master);
+        playing = true;
+        soundBtn.textContent = "音 ON";
+        soundBtn.classList.add("on");
+      } else {
+        nodes.forEach((n) => { try { n.stop && n.stop(); n.disconnect(); } catch(e){} });
+        nodes = [];
+        playing = false;
+        soundBtn.textContent = "音 OFF";
+        soundBtn.classList.remove("on");
+      }
+    });
+
+    document.getElementById("saveVcard").addEventListener("click", () => {
+      const vcf = "BEGIN:VCARD\nVERSION:3.0\nFN:静寂の整体サロン 凪 - NAGI（デモ）\nTEL;TYPE=WORK:090-0000-0000\nEND:VCARD";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([vcf], { type: "text/vcard;charset=utf-8" }));
+      a.download = "salon_nagi_demo.vcf";
+      a.click();
+    });
+  </script>
+</body>
+</html>
