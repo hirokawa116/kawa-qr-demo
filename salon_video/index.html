@@ -163,12 +163,12 @@
 </head>
 <body>
   <div class="stage">
-    <video class="bg-video" src="salon_movie.mp4" autoplay loop muted playsinline></video>
+    <video class="bg-video" id="bgVideo" src="salon_movie.mp4?v=2" autoplay loop muted playsinline></video>
 
     <header class="top-hud">
       <div class="brand">凪 — NAGI</div>
       <div class="hud-actions">
-        <button class="pill-btn" id="soundBtn">音 OFF</button>
+        <button class="pill-btn" id="soundBtn">BGM OFF</button>
         <a class="pill-btn" href="../salon_nagi/" style="text-decoration:none;">紹介ページへ</a>
       </div>
     </header>
@@ -205,33 +205,17 @@
     document.getElementById("openSheet").addEventListener("click", () => sheet.classList.add("open"));
     document.getElementById("closeSheet").addEventListener("click", () => sheet.classList.remove("open"));
 
-    // 優しいアンビエント和音（Web Audio API）
-    let ctx = null, playing = false, nodes = [];
+    // 動画内蔵のおしゃれBGMを1タップでON/OFF
+    const bgVideo = document.getElementById("bgVideo");
     const soundBtn = document.getElementById("soundBtn");
     soundBtn.addEventListener("click", () => {
-      if (!playing) {
-        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.001, ctx.currentTime);
-        master.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 1.2);
-        master.connect(ctx.destination);
-        [264, 396, 528].forEach((freq) => {
-          const osc = ctx.createOscillator();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          osc.connect(master);
-          osc.start();
-          nodes.push(osc);
-        });
-        nodes.push(master);
-        playing = true;
-        soundBtn.textContent = "音 ON";
+      bgVideo.muted = !bgVideo.muted;
+      if (!bgVideo.muted) {
+        bgVideo.play();
+        soundBtn.textContent = "BGM ON";
         soundBtn.classList.add("on");
       } else {
-        nodes.forEach((n) => { try { n.stop && n.stop(); n.disconnect(); } catch(e){} });
-        nodes = [];
-        playing = false;
-        soundBtn.textContent = "音 OFF";
+        soundBtn.textContent = "BGM OFF";
         soundBtn.classList.remove("on");
       }
     });

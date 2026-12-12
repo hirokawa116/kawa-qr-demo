@@ -160,11 +160,14 @@
 </head>
 <body>
   <div class="stage">
-    <video class="bg-video" src="reform_movie.mp4" autoplay loop muted playsinline></video>
+    <video class="bg-video" id="bgVideo" src="reform_movie.mp4?v=2" autoplay loop muted playsinline></video>
 
     <header class="top-hud">
       <div class="brand">工務店 結 — YUI</div>
-      <a class="pill-btn" href="../reform_yui/">紹介ページへ</a>
+      <div style="display:flex;gap:8px;">
+        <button class="pill-btn" id="soundBtn">BGM OFF</button>
+        <a class="pill-btn" href="../reform_yui/">紹介ページへ</a>
+      </div>
     </header>
 
     <div class="bottom-hud">
@@ -198,6 +201,22 @@
     const sheet = document.getElementById("detailSheet");
     document.getElementById("openSheet").addEventListener("click", () => sheet.classList.add("open"));
     document.getElementById("closeSheet").addEventListener("click", () => sheet.classList.remove("open"));
+
+    const bgVideo = document.getElementById("bgVideo");
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.addEventListener("click", () => {
+      bgVideo.muted = !bgVideo.muted;
+      if (!bgVideo.muted) {
+        bgVideo.play();
+        soundBtn.textContent = "BGM ON";
+        soundBtn.style.borderColor = "#d18045";
+        soundBtn.style.color = "#f3bd92";
+      } else {
+        soundBtn.textContent = "BGM OFF";
+        soundBtn.style.borderColor = "";
+        soundBtn.style.color = "";
+      }
+    });
 
     document.getElementById("saveVcard").addEventListener("click", () => {
       const vcf = "BEGIN:VCARD\nVERSION:3.0\nFN:匠と暮らしの工務店 結 - YUI（デモ）\nTEL;TYPE=WORK:090-0000-0000\nEND:VCARD";
