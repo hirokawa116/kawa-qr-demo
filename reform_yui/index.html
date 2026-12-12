@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>匠と暮らしの工務店 結 — YUI｜QRデジタル名刺・リフォーム案内（デモ）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #0c0f14;
+      --bg-slate: #14181f;
+      --bg-gallery: #f7f6f2;
+      --bg-card: #1d232d;
+      --text-light: #f6f6f4;
+      --text-muted-light: #aeb6c2;
+      --text-dark: #181d24;
+      --text-muted-dark: #57606d;
+      --accent-cedar: #c97b42;
+      --border-light: rgba(246, 246, 244, 0.14);
+      --border-dark: rgba(24, 29, 36, 0.12);
+      --font-serif: "Shippori Mincho", "Yu Mincho", serif;
+      --font-sans: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      --text-heading: 1.5rem;
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-outer);
+      color: var(--text-light);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.8;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg-slate);
+      min-height: 100dvh;
+      position: relative;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.65);
+      padding-bottom: 84px;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: linear-gradient(to bottom, rgba(20, 24, 31, 0.85), rgba(20, 24, 31, 0));
+      transition: background 0.3s ease;
+    }
+    .top-bar.scrolled {
+      background: rgba(20, 24, 31, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .brand-mark {
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      letter-spacing: 0.14em;
+      font-weight: 600;
+    }
+    .qr-chip {
+      border: 1px solid var(--accent-cedar);
+      background: rgba(20, 24, 31, 0.6);
+      color: #f0b587;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+
+    /* Full-bleed Hero */
+    .hero {
+      position: relative;
+      min-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      padding: 96px 24px 40px;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: url("images/after_ldk.jpg") center center / cover no-repeat;
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(20, 24, 31, 0.45) 0%,
+        rgba(20, 24, 31, 0.12) 40%,
+        rgba(20, 24, 31, 0.78) 72%,
+        rgba(20, 24, 31, 0.98) 100%
+      );
+    }
+    .hero-content { position: relative; z-index: 2; }
+    .hero-kicker {
+      font-size: var(--text-sm);
+      color: #f0b587;
+      letter-spacing: 0.14em;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 7.8vw, 2.6rem);
+      font-weight: 600;
+      line-height: 1.32;
+      margin-bottom: 14px;
+    }
+    .hero-sub {
+      color: var(--text-muted-light);
+      margin-bottom: 24px;
+    }
+    .hero-cta {
+      display: inline-flex;
+      justify-content: center;
+      width: 100%;
+      padding: 15px 20px;
+      background: var(--accent-cedar);
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    section { padding: 54px 24px; }
+    .section-light {
+      background: var(--bg-gallery);
+      color: var(--text-dark);
+    }
+    .eyebrow {
+      font-size: var(--text-sm);
+      color: #f0b587;
+      letter-spacing: 0.14em;
+      margin-bottom: 8px;
+    }
+    .section-light .eyebrow { color: #9c5522; }
+    h2 {
+      font-family: var(--font-serif);
+      font-size: var(--text-heading);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    p.muted { color: var(--text-muted-light); }
+    .section-light p.muted { color: var(--text-muted-dark); }
+
+    /* Interactive Before/After Slider */
+    .ba-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 20px;
+      user-select: none;
+      touch-action: pan-y;
+      border: 1px solid var(--border-light);
+      cursor: ew-resize;
+    }
+    .ba-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .ba-after-clip {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 0 50%);
+    }
+    .ba-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #fff;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .ba-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent-cedar);
+      border: 2px solid #fff;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 6;
+    }
+    .ba-label {
+      position: absolute;
+      top: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: var(--text-sm);
+      font-weight: 700;
+      background: rgba(20, 24, 31, 0.78);
+      color: #fff;
+      z-index: 4;
+    }
+    .ba-before-label { left: 12px; }
+    .ba-after-label { right: 12px; background: rgba(184, 107, 53, 0.92); }
+    .ba-hint {
+      text-align: center;
+      font-size: var(--text-sm);
+      color: #f0b587;
+      margin-top: 10px;
+    }
+
+    /* Quick Simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 20px 0 18px;
+    }
+    .sim-btn {
+      padding: 13px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-dark);
+      background: #fff;
+      color: var(--text-dark);
+      font-family: var(--font-sans);
+      font-weight: 500;
+      font-size: var(--text-body);
+      cursor: pointer;
+      text-align: left;
+    }
+    .sim-btn.active {
+      background: var(--bg-slate);
+      color: #fff;
+      border-color: var(--bg-slate);
+    }
+    .sim-result {
+      background: #fff;
+      border: 1px solid var(--border-dark);
+      border-left: 4px solid var(--accent-cedar);
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .sim-nums {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-dark);
+    }
+    .sim-cost {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #9c5522;
+    }
+
+    /* Digital Business Card */
+    .meishi-card {
+      background: linear-gradient(145deg, #1d2430, #14181f);
+      border: 1px solid rgba(201, 123, 66, 0.55);
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 18px;
+    }
+    .meishi-role { font-size: var(--text-sm); color: #f0b587; margin-bottom: 4px; }
+    .meishi-name { font-family: var(--font-serif); font-size: 1.35rem; margin-bottom: 14px; }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid var(--border-light);
+      font-size: var(--text-sm);
+    }
+    .info-row span:first-child { color: var(--text-muted-light); }
+    .vcard-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--accent-cedar);
+      background: transparent;
+      color: #f0b587;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Bottom bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(20, 24, 31, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-light);
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 8px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .bar-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: var(--text-sm);
+      font-weight: 700;
+    }
+    .bar-main { background: var(--accent-cedar); color: #fff; }
+    .bar-sub { background: var(--bg-card); color: var(--text-light); border: 1px solid var(--border-light); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-gallery);
+      color: var(--text-dark);
+      width: 100%;
+      max-width: 360px;
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    .qr-placeholder {
+      width: 170px;
+      height: 170px;
+      margin: 16px auto;
+      padding: 12px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 6px;
+      background: var(--bg-slate);
+      color: #fff;
+      cursor: pointer;
+    }
+    .footer-note {
+      padding: 28px 24px 36px;
+      text-align: center;
+      font-size: var(--text-sm);
+      color: var(--text-muted-light);
+      border-top: 1px solid var(--border-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar" id="topBar">
+      <div class="brand-mark">工務店 結 — YUI</div>
+      <button class="qr-chip" id="openQr">QR・名刺</button>
+    </header>
+
+    <section class="hero" aria-label="メインビジュアル">
+      <div class="hero-bg"></div>
+      <div class="hero-scrim"></div>
+      <div class="hero-content">
+        <div class="hero-kicker">地域密着 住まいと無垢のリフォーム</div>
+        <h1>今ある住まいを、<br />もう10年好きになる。</h1>
+        <p class="hero-sub">大工の目線で無理な工事はすすめません。小さな修繕からLDKの全面改装まで、正直な見積りでお応えします。</p>
+        <a href="#compare" class="hero-cta">ビフォー・アフターを動かして見る</a>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="eyebrow">施工実例（指で動かして比較）</div>
+      <h2>築30年のLDKが、<br />光の入る無垢の空間へ。</h2>
+      <p class="muted">真ん中のボタンを左右に動かすと、工事前と工事後の変化が一目で分かります。</p>
+
+      <div class="ba-wrap" id="baWrap">
+        <img class="ba-img" src="images/before_ldk.jpg" alt="リフォーム前のLDK" />
+        <div class="ba-after-clip" id="baAfterClip">
+          <img class="ba-img" src="images/after_ldk.jpg" alt="リフォーム後のLDK" />
+        </div>
+        <span class="ba-label ba-before-label">BEFORE</span>
+        <span class="ba-label ba-after-label">AFTER</span>
+        <div class="ba-divider" id="baDivider"></div>
+        <div class="ba-handle" id="baHandle">◀ ▶</div>
+      </div>
+      <div class="ba-hint">▲ 左右にドラッグ・スワイプしてみてください</div>
+    </section>
+
+    <section class="section-light" id="sim">
+      <div class="eyebrow">30秒かんたん目安</div>
+      <h2>気になる工事の<br />工期と費用感を見る</h2>
+      <p class="muted">「いくらかかるか分からず聞きにくい…」という方のための目安表です。</p>
+
+      <div class="sim-grid">
+        <button class="sim-btn active" data-sim="ldk">LDK内装・床張替</button>
+        <button class="sim-btn" data-sim="kitchen">キッチン交換</button>
+        <button class="sim-btn" data-sim="bath">浴室・洗面</button>
+        <button class="sim-btn" data-sim="small">建具・小修繕</button>
+      </div>
+
+      <div class="sim-result">
+        <div style="font-weight:700;font-size:1.05rem;margin-bottom:6px;" id="simTitle">LDK内装・フローリング張替</div>
+        <p class="muted" id="simDesc">壁クロス・天井塗装・無垢または複合フローリングの張替。住みながらの工程相談も可能です。</p>
+        <div class="sim-nums">
+          <span style="font-size:0.8125rem;color:#57606d;" id="simDays">目安工期：4〜7日</span>
+          <span class="sim-cost" id="simCost">45万円〜95万円</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="meishi">
+      <div class="eyebrow">デジタル名刺・会社情報</div>
+      <h2>名刺のQRから、<br />いつでも現場の職人へ直通。</h2>
+      <p class="muted">営業マンを通さず、実際に現場を見る代表がそのままお話を伺います。</p>
+
+      <div class="meishi-card">
+        <div class="meishi-role">匠と暮らしの工務店 結 — YUI（デモ企業）</div>
+        <div class="meishi-name">代表 棟梁｜佐藤 誠</div>
+        <div class="info-row"><span>対応エリア</span><span>〇〇市および近郊（車で40分圏内）</span></div>
+        <div class="info-row"><span>営業時間</span><span>8:30 〜 18:30（日曜定休）</span></div>
+        <div class="info-row"><span>現地調査・見積り</span><span>完全無料・しつこい営業なし</span></div>
+        <button class="vcard-btn" id="saveVcard">連絡先をスマホに保存する（vCard）</button>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      ※こちらは kawa制作工房 による「QRデジタル店舗紹介・名刺ページ」のサンプルデモです。<br />
+      ※名刺・現場シート・チラシにQRを貼るだけで、HP不要・月額維持費0円で運用できます。
+    </footer>
+
+    <nav class="bottom-bar" aria-label="クイック連絡バー">
+      <a class="bar-btn bar-main" href="#meishi" onclick="alert('本番ではLINEで現場写真を送って無料相談ができます'); return false;">LINEで写真相談</a>
+      <a class="bar-btn bar-sub" href="tel:09000000000">電話する</a>
+      <a class="bar-btn bar-sub" href="#sim">目安を見る</a>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 style="font-family:var(--font-serif);font-size:1.2rem;margin-bottom:8px;">このページのQRコード</h3>
+      <p style="font-size:0.8125rem;color:#57606d;">名刺・現場の看板シート・チラシに貼るだけで、動くビフォーアフターを見てもらえます。</p>
+      <div class="qr-placeholder">
+        <svg viewBox="0 0 100 100" width="140" height="140" aria-label="サンプルQRコード">
+          <rect width="100" height="100" fill="#fff"/>
+          <rect x="6" y="6" width="26" height="26" fill="#14181f"/><rect x="11" y="11" width="16" height="16" fill="#fff"/><rect x="15" y="15" width="8" height="8" fill="#14181f"/>
+          <rect x="68" y="6" width="26" height="26" fill="#14181f"/><rect x="73" y="11" width="16" height="16" fill="#fff"/><rect x="77" y="15" width="8" height="8" fill="#14181f"/>
+          <rect x="6" y="68" width="26" height="26" fill="#14181f"/><rect x="11" y="73" width="16" height="16" fill="#fff"/><rect x="15" y="77" width="8" height="8" fill="#14181f"/>
+          <rect x="40" y="10" width="8" height="8" fill="#14181f"/><rect x="54" y="10" width="8" height="6" fill="#14181f"/>
+          <rect x="40" y="24" width="14" height="6" fill="#14181f"/><rect x="58" y="24" width="6" height="12" fill="#14181f"/>
+          <rect x="10" y="42" width="16" height="6" fill="#14181f"/><rect x="32" y="42" width="14" height="6" fill="#14181f"/><rect x="52" y="40" width="12" height="12" fill="#c97b42"/>
+          <rect x="74" y="42" width="18" height="6" fill="#14181f"/><rect x="10" y="54" width="10" height="8" fill="#14181f"/><rect x="28" y="54" width="14" height="6" fill="#14181f"/>
+          <rect x="44" y="68" width="16" height="8" fill="#14181f"/><rect x="68" y="68" width="8" height="14" fill="#14181f"/><rect x="82" y="68" width="10" height="8" fill="#14181f"/>
+          <rect x="42" y="84" width="18" height="8" fill="#14181f"/><rect x="72" y="86" width="20" height="6" fill="#14181f"/>
+        </svg>
+      </div>
+      <button class="close-btn" id="closeQr">閉じる</button>
+    </div>
+  </div>
+
+  <script>
+    // Before/After Slider
+    const baWrap = document.getElementById("baWrap");
+    const baAfterClip = document.getElementById("baAfterClip");
+    const baDivider = document.getElementById("baDivider");
+    const baHandle = document.getElementById("baHandle");
+    let dragging = false;
+
+    function updateSlider(clientX) {
+      const rect = baWrap.getBoundingClientRect();
+      let pct = ((clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(5, Math.min(95, pct));
+      baAfterClip.style.clipPath = `inset(0 0 0 ${pct}%)`;
+      baDivider.style.left = `${pct}%`;
+      baHandle.style.left = `${pct}%`;
+    }
+
+    baWrap.addEventListener("pointerdown", (e) => { dragging = true; updateSlider(e.clientX); });
+    window.addEventListener("pointermove", (e) => { if (dragging) updateSlider(e.clientX); });
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    // Simulator
+    const sims = {
+      ldk: {
+        title: "LDK内装・フローリング張替",
+        desc: "壁クロス・天井塗装・無垢または複合フローリングの張替。住みながらの工程相談も可能です。",
+        days: "目安工期：4〜7日",
+        cost: "45万円〜95万円"
+      },
+      kitchen: {
+        title: "システムキッチン交換・対面化",
+        desc: "既存キッチンの撤去から給排水・内装仕上げまで一式。使い勝手の良い高さや収納をご提案します。",
+        days: "目安工期：3〜5日",
+        cost: "65万円〜140万円"
+      },
+      bath: {
+        title: "ユニットバス・洗面台リフォーム",
+        desc: "冬場も暖かい断熱仕様のお風呂へ。手すり設置や段差解消などのバリアフリー対応も得意です。",
+        days: "目安工期：4〜6日",
+        cost: "75万円〜135万円"
+      },
+      small: {
+        title: "建具調整・手すり・小さな修繕",
+        desc: "「ドアが閉まりにくい」「網戸や壁紙の一部だけ直したい」など、1日で終わる小さな工事も大歓迎です。",
+        days: "目安工期：半日〜1日",
+        cost: "1.5万円〜8万円"
+      }
+    };
+
+    document.querySelectorAll(".sim-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sim-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const s = sims[btn.dataset.sim];
+        document.getElementById("simTitle").textContent = s.title;
+        document.getElementById("simDesc").textContent = s.desc;
+        document.getElementById("simDays").textContent = s.days;
+        document.getElementById("simCost").textContent = s.cost;
+      });
+    });
+
+    const topBar = document.getElementById("topBar");
+    window.addEventListener("scroll", () => {
+      topBar.classList.toggle("scrolled", window.scrollY > 40);
+    });
+
+    const qrModal = document.getElementById("qrModal");
+    document.getElementById("openQr").addEventListener("click", () => qrModal.classList.add("open"));
+    document.getElementById("closeQr").addEventListener("click", () => qrModal.classList.remove("open"));
+    qrModal.addEventListener("click", (e) => { if (e.target === qrModal) qrModal.classList.remove("open"); });
+
+    document.getElementById("saveVcard").addEventListener("click", () => {
+      const vcf = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "FN:匠と暮らしの工務店 結 - YUI（デモ）",
+        "TEL;TYPE=WORK:090-0000-0000",
+        "NOTE:名刺QRから保存されたデモ連絡先",
+        "END:VCARD"
+      ].join("\n");
+      const blob = new Blob([vcf], { type: "text/vcard;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "reform_yui_demo.vcf";
+      a.click();
+    });
+  </script>
+</body>
+</html>
