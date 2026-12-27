@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TABI NO OTO — AI Live Healing Engine</title>
+<style>
+  :root {
+    --glass-bg: rgba(8, 12, 24, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --text-main: #f4f7ff;
+    --text-sub: rgba(226, 234, 255, 0.72);
+    --accent: #6ee7b7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #040712; color: var(--text-main);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  canvas#gl {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+  }
+
+  /* 初期スタートオーバーレイ */
+  #start-overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(10, 18, 38, 0.65) 0%, rgba(4, 7, 18, 0.92) 100%);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 24px; text-align: center;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #start-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .brand-kicker {
+    font-size: 11px; letter-spacing: 0.35em; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .start-title {
+    font-size: clamp(26px, 6vw, 44px); font-weight: 500; letter-spacing: 0.14em;
+    margin-bottom: 12px; text-shadow: 0 4px 28px rgba(110, 231, 183, 0.3);
+  }
+  .start-desc {
+    font-size: clamp(13px, 3.2vw, 15px); color: var(--text-sub); line-height: 1.9;
+    max-width: 440px; margin-bottom: 34px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+  #start-btn {
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: linear-gradient(135deg, rgba(110, 231, 183, 0.22), rgba(129, 140, 248, 0.22));
+    color: #fff; padding: 16px 38px; border-radius: 999px;
+    font-size: 15px; letter-spacing: 0.14em; cursor: pointer;
+    box-shadow: 0 0 36px rgba(110, 231, 183, 0.25);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+  #start-btn:hover { transform: translateY(-2px); box-shadow: 0 0 48px rgba(110, 231, 183, 0.45); }
+  #start-btn:active { transform: scale(0.97); }
+  .start-note {
+    margin-top: 18px; font-size: 11px; color: rgba(255,255,255,0.48);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+
+  /* 上部ヘッダー */
+  #hud-top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  .hud-card {
+    pointer-events: auto;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px; padding: 10px 14px;
+  }
+  .now-playing { display: flex; flex-direction: column; gap: 3px; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; letter-spacing: 0.2em; color: var(--accent);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 10px var(--accent); animation: pulse 2.2s infinite ease-in-out;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 0.4; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
+  #chakra-name { font-size: clamp(14px, 3.8vw, 18px); letter-spacing: 0.08em; font-weight: 500; }
+  #chakra-sub {
+    font-size: 11px; color: var(--text-sub);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+
+  .top-actions { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn {
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    color: var(--text-main); border-radius: 12px;
+    padding: 9px 12px; font-size: 12px; cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.14); }
+  .icon-btn.active { border-color: var(--accent); color: var(--accent); }
+
+  /* AI指揮者ログパネル */
+  #ai-log-box {
+    position: fixed; right: 16px; top: 82px; z-index: 10;
+    width: min(320px, calc(100vw - 32px));
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px; padding: 10px 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #ai-log-box.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+  .log-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; letter-spacing: 0.14em; color: var(--text-sub);
+    margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 5px;
+  }
+  #ai-log-list {
+    display: flex; flex-direction: column; gap: 5px; max-height: 116px; overflow: hidden;
+  }
+  .log-item { font-size: 11px; line-height: 1.45; color: rgba(240, 245, 255, 0.88); }
+  .log-tag {
+    display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 4px;
+    margin-right: 5px; font-weight: 600; vertical-align: middle;
+  }
+  .tag-dir { background: rgba(110, 231, 183, 0.2); color: #6ee7b7; }
+  .tag-mus { background: rgba(129, 140, 248, 0.22); color: #a5b4fc; }
+  .tag-vj  { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+
+  /* 下部コントロールバー */
+  #hud-bottom {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+    pointer-events: none; transition: opacity 0.5s ease;
+  }
+  .chakra-strip {
+    pointer-events: auto;
+    display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    padding: 6px; border-radius: 999px; scrollbar-width: none;
+  }
+  .chakra-strip::-webkit-scrollbar { display: none; }
+  .chakra-pill {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    border: 1px solid transparent; background: rgba(255,255,255,0.05);
+    color: var(--text-sub); border-radius: 999px; padding: 6px 11px;
+    font-size: 11px; cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    transition: all 0.25s ease;
+  }
+  .chakra-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .chakra-pill.active {
+    color: #fff; background: rgba(255,255,255,0.16);
+    border-color: rgba(255,255,255,0.45); box-shadow: 0 0 14px rgba(255,255,255,0.15);
+  }
+
+  .control-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    padding: 8px 14px; border-radius: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px; color: var(--text-sub);
+  }
+  .ctrl-btn {
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+    color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 11px; cursor: pointer;
+  }
+  .ctrl-btn.on { border-color: var(--accent); background: rgba(110, 231, 183, 0.2); color: #d1fae5; }
+  .slider-wrap { display: inline-flex; align-items: center; gap: 6px; }
+  input[type="range"] { width: 76px; accent-color: var(--accent); cursor: pointer; }
+  select.ctrl-select {
+    background: rgba(15, 23, 42, 0.85); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
+    padding: 4px 8px; font-size: 11px;
+  }
+
+  /* シアターモード（UI全隠し） */
+  body.theater #hud-top,
+  body.theater #hud-bottom,
+  body.theater #ai-log-box { opacity: 0; pointer-events: none; }
+  #exit-theater {
+    position: fixed; bottom: 16px; right: 16px; z-index: 20;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  body.theater #exit-theater { opacity: 0.35; pointer-events: auto; }
+  body.theater #exit-theater:hover { opacity: 0.95; }
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+
+<!-- スタート画面 -->
+<div id="start-overlay">
+  <div class="brand-kicker">TABI NO OTO × AI LIVE ENGINE</div>
+  <h1 class="start-title">旅の音 AI自動ライブ</h1>
+  <p class="start-desc">
+    AI指揮者がリアルタイムで周波数と神聖幾何学を書き換え続ける、<br>
+    二度と同じ瞬間がない 432Hz / 528Hz ヒーリング生演奏。
+  </p>
+  <button id="start-btn">▶ ライブ演奏をはじめる</button>
+  <div class="start-note">※イヤホン・スピーカーの音量を少し下げてからタップしてください</div>
+</div>
+
+<!-- 上部HUD -->
+<div id="hud-top">
+  <div class="hud-card now-playing">
+    <div class="live-badge"><span class="live-dot"></span><span id="live-status">AI LIVE STANDBY</span></div>
+    <div id="chakra-name">第4チャクラ｜ハート（432Hz）</div>
+    <div id="chakra-sub">エメラルドの光・深い愛と心の癒やし</div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-log" class="icon-btn active">AIログ</button>
+    <button id="btn-theater" class="icon-btn">全画面</button>
+  </div>
+</div>
+
+<!-- AI指揮者ログ -->
+<div id="ai-log-box">
+  <div class="log-header">
+    <span>AI CONDUCTOR LOG</span>
+    <span id="next-timer">自動切替: --s</span>
+  </div>
+  <div id="ai-log-list"></div>
+</div>
+
+<!-- 下部コントロール -->
+<div id="hud-bottom">
+  <div class="chakra-strip" id="chakra-strip"></div>
+  <div class="control-row">
+    <button id="btn-play" class="ctrl-btn on">⏸ 一時停止</button>
+    <button id="btn-auto" class="ctrl-btn on">🤖 AI自動進行: ON</button>
+    <select id="sel-interval" class="ctrl-select" title="AI自動切替の間隔">
+      <option value="25" selected>切替 25秒（体験）</option>
+      <option value="90">切替 90秒（瞑想）</option>
+      <option value="180">切替 3分（睡眠）</option>
+    </select>
+    <label class="slider-wrap">音量 <input id="rng-vol" type="range" min="0" max="100" value="68"></label>
+    <label class="slider-wrap">静けさ <input id="rng-calm" type="range" min="0" max="100" value="45"></label>
+  </div>
+</div>
+
+<button id="exit-theater" class="icon-btn">UIを表示</button>
+
+<script>
+// ============================================================
+// 1. 7チャクラ × 周波数 プリセット定義
+// ============================================================
+const CHAKRAS = [
+  {
+    id: 0, short: "第1 396Hz", name: "第1チャクラ｜ルート（396Hz）",
+    sub: "深紅の安らぎ・恐れや緊張を大地へ手放す",
+    freq: 396, baseOctave: 198,
+    scale: [1, 9/8, 5/4, 3/2, 5/3, 2],
+    c1: [0.88, 0.22, 0.24], c2: [0.22, 0.04, 0.08], hex: "#f87171",
+    symmetry: 4.0, speed: 0.22, noteGap: 3.4
+  },
+  {
+    id: 1, short: "第2 417Hz", name: "第2チャクラ｜セイクラル（417Hz）",
+    sub: "琥珀のぬくもり・感情の滞りをやさしくほどく",
+    freq: 417, baseOctave: 208.5,
+    scale: [1, 9/8, 5/4, 3/2, 15/8, 2],
+    c1: [0.96, 0.54, 0.20], c2: [0.24, 0.09, 0.03], hex: "#fb923c",
+    symmetry: 6.0, speed: 0.25, noteGap: 3.1
+  },
+  {
+    id: 2, short: "第3 528Hz", name: "第3チャクラ｜太陽神経叢（528Hz）",
+    sub: "黄金の調和・心と身体の芯をあたためる奇跡の音",
+    freq: 528, baseOctave: 264,
+    scale: [1, 9/8, 5/4, 3/2, 5/3, 2],
+    c1: [0.98, 0.80, 0.28], c2: [0.20, 0.14, 0.03], hex: "#facc15",
+    symmetry: 8.0, speed: 0.26, noteGap: 2.9
+  },
+  {
+    id: 3, short: "第4 432Hz", name: "第4チャクラ｜ハート（432Hz）",
+    sub: "エメラルドの光・深い愛と心の癒やし",
+    freq: 432, baseOctave: 216,
+    scale: [1, 9/8, 5/4, 3/2, 5/3, 2],
+    c1: [0.28, 0.86, 0.65], c2: [0.03, 0.16, 0.15], hex: "#34d399",
+    symmetry: 6.0, speed: 0.21, noteGap: 3.2
+  },
+  {
+    id: 4, short: "第5 741Hz", name: "第5チャクラ｜スロート（741Hz）",
+    sub: "澄んだ水色の水面・思考を洗い流す静寂",
+    freq: 741, baseOctave: 185.25,
+    scale: [1, 9/8, 5/4, 3/2, 5/3, 2],
+    c1: [0.26, 0.78, 0.96], c2: [0.03, 0.12, 0.24], hex: "#38bdf8",
+    symmetry: 8.0, speed: 0.23, noteGap: 3.3
+  },
+  {
+    id: 5, short: "第6 852Hz", name: "第6チャクラ｜サードアイ（852Hz）",
+    sub: "深い藍色の夜空・静かな直感と頭のリセット",
+    freq: 852, baseOctave: 213,
+    scale: [1, 9/8, 6/5, 3/2, 9/5, 2],
+    c1: [0.45, 0.48, 0.98], c2: [0.05, 0.05, 0.22], hex: "#818cf8",
+    symmetry: 10.0, speed: 0.19, noteGap: 3.6
+  },
+  {
+    id: 6, short: "第7 963Hz", name: "第7チャクラ｜クラウン（963Hz）",
+    sub: "紫銀の宇宙・思考を止めて深い眠りへ溶ける",
+    freq: 963, baseOctave: 240.75,
+    scale: [1, 9/8, 5/4, 3/2, 15/8, 2],
+    c1: [0.76, 0.52, 0.98], c2: [0.10, 0.04, 0.22], hex: "#c084fc",
+    symmetry: 12.0, speed: 0.16, noteGap: 4.0
+  }
+];
+
+// ============================================================
+// 2. GLSL WebGL 60fps 神聖幾何学＆月光オーラVJエンジン
+// ============================================================
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+const vertSrc = `
+  attribute vec2 a_pos;
+  varying vec2 v_uv;
+  void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }
+`;
+
+const fragSrc = `
+  precision highp float;
+  varying vec2 v_uv;
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform float u_audio;
+  uniform float u_bass;
+  uniform vec3 u_c1;
+  uniform vec3 u_c2;
+  uniform float u_sym;
+  uniform float u_calm;
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p *= 2.02;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+    float t = u_time;
+    float r = length(uv);
+    float ang = atan(uv.y, uv.x);
+
+    // 深い夜空の背景グラデーション＋星雲ゆらぎ
+    float neb = fbm(uv * 2.4 + vec2(t * 0.03, -t * 0.02));
+    vec3 col = mix(vec3(0.015, 0.02, 0.055), u_c2 * 1.45, smoothstep(1.1, 0.0, r) * (0.65 + 0.35 * neb));
+
+    // 呼吸する満月・光輪コア（音に連動）
+    float breath = 0.5 + 0.5 * sin(t * 0.55);
+    float pulse = 1.0 + u_bass * 0.22 + breath * 0.06;
+    float core = exp(-r * (4.2 / pulse)) * (0.75 + 0.35 * u_audio);
+    col += u_c1 * core * 0.85;
+
+    // 一方向回転する二重神聖幾何学マンダラ
+    float rot1 = ang + t * 0.07;
+    float rot2 = ang - t * 0.045;
+    float petal1 = cos(rot1 * u_sym) * 0.14 + 0.32 * pulse;
+    float ring1 = exp(-abs(r - petal1) * 42.0);
+
+    float petal2 = sin(rot2 * (u_sym * 0.5)) * 0.10 + 0.52;
+    float ring2 = exp(-abs(r - petal2) * 34.0) * (0.6 + 0.5 * u_audio);
+
+    // 同心円光波紋（外へ静かに広がる一方向波）
+    float wave = sin(r * 22.0 - t * 1.35);
+    float ripples = smoothstep(0.92, 1.0, wave) * exp(-r * 2.2) * (0.35 + 0.45 * u_audio);
+
+    float geoIntensity = mix(1.0, 0.42, u_calm);
+    col += u_c1 * (ring1 * 0.72 + ring2 * 0.48 + ripples * 0.55) * geoIntensity;
+
+    // 静かに上昇する光の粒子（星屑）
+    float stars = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i) + 1.0;
+      vec2 sp = uv * (6.0 + fi * 4.5);
+      sp.y -= t * (0.06 + fi * 0.025);
+      sp.x += sin(t * 0.12 + fi * 2.1) * 0.35;
+      vec2 cell = floor(sp);
+      vec2 f = fract(sp) - 0.5;
+      float rnd = hash(cell + fi * 17.3);
+      if (rnd > 0.86) {
+        vec2 offset = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
+        float d = length(f - offset * 0.55);
+        float tw = 0.5 + 0.5 * sin(t * (1.2 + rnd * 2.0) + rnd * 12.0);
+        stars += smoothstep(0.08, 0.0, d) * tw * (0.45 + 0.55 * u_audio);
+      }
+    }
+    col += mix(vec3(0.95, 0.98, 1.0), u_c1, 0.45) * stars * 0.85;
+
+    // 柔らかいビネット
+    col *= smoothstep(1.45, 0.25, r);
+    // トーンマッピング
+    col = col / (col + vec3(0.65));
+    col = pow(col, vec3(0.92));
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function compile(type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(sh));
+  }
+  return sh;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vertSrc));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fragSrc));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+const locPos = gl.getAttribLocation(prog, "a_pos");
+gl.enableVertexAttribArray(locPos);
+gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+const uRes = gl.getUniformLocation(prog, "u_res");
+const uTime = gl.getUniformLocation(prog, "u_time");
+const uAudio = gl.getUniformLocation(prog, "u_audio");
+const uBass = gl.getUniformLocation(prog, "u_bass");
+const uC1 = gl.getUniformLocation(prog, "u_c1");
+const uC2 = gl.getUniformLocation(prog, "u_c2");
+const uSym = gl.getUniformLocation(prog, "u_sym");
+const uCalm = gl.getUniformLocation(prog, "u_calm");
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.8);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// ============================================================
+// 3. Web Audio API ヒーリング自動生演奏エンジン（無音切れ・クリック音ゼロ）
+// ============================================================
+let ctx = null, masterGain = null, analyser = null, reverbNode = null;
+let droneOsc1 = null, droneOsc2 = null, droneGain = null, droneFilter = null;
+let isPlaying = false;
+let currentIdx = 3; // 初期：第4チャクラ 432Hz
+let autoMode = true;
+let calmLevel = 0.45;
+let noteTimer = null;
+let autoCountdown = 25;
+let autoTickTimer = null;
+
+// スムーズ補間用の現在ビジュアル値
+const vis = {
+  c1: [...CHAKRAS[3].c1],
+  c2: [...CHAKRAS[3].c2],
+  sym: CHAKRAS[3].symmetry,
+  audio: 0,
+  bass: 0
+};
+
+function createCathedralImpulse(audioCtx, duration = 5.5, decay = 2.6) {
+  const rate = audioCtx.sampleRate;
+  const len = Math.floor(rate * duration);
+  const impulse = audioCtx.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const env = Math.pow(1 - i / len, decay);
+      data[i] = (Math.random() * 2 - 1) * env * 0.45;
+    }
+  }
+  return impulse;
+}
+
+function initAudio() {
+  if (ctx) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  ctx = new AudioCtx();
+
+  masterGain = ctx.createGain();
+  masterGain.gain.value = 0.0001;
+
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 256;
+
+  reverbNode = ctx.createConvolver();
+  reverbNode.buffer = createCathedralImpulse(ctx, 5.2, 2.5);
+
+  const dryGain = ctx.createGain();
+  dryGain.gain.value = 0.45;
+  const wetGain = ctx.createGain();
+  wetGain.gain.value = 0.72;
+
+  // マスターバス構成
+  dryGain.connect(masterGain);
+  reverbNode.connect(wetGain);
+  wetGain.connect(masterGain);
+  masterGain.connect(analyser);
+  analyser.connect(ctx.destination);
+
+  ctx._dry = dryGain;
+  ctx._wet = reverbNode;
+
+  // 温かな持続ドローンパッド（2重デチューン＋ローパス）
+  droneFilter = ctx.createBiquadFilter();
+  droneFilter.type = "lowpass";
+  droneFilter.frequency.value = 420;
+
+  droneGain = ctx.createGain();
+  droneGain.gain.value = 0.16;
+
+  droneOsc1 = ctx.createOscillator();
+  droneOsc2 = ctx.createOscillator();
+  droneOsc1.type = "sine";
+  droneOsc2.type = "triangle";
+
+  const ch = CHAKRAS[currentIdx];
+  droneOsc1.frequency.value = ch.baseOctave * 0.5;
+  droneOsc2.frequency.value = ch.baseOctave * 1.002;
+
+  const osc2SubGain = ctx.createGain();
+  osc2SubGain.gain.value = 0.25;
+
+  droneOsc1.connect(droneFilter);
+  droneOsc2.connect(osc2SubGain);
+  osc2SubGain.connect(droneFilter);
+  droneFilter.connect(droneGain);
+  droneGain.connect(ctx._dry);
+  droneGain.connect(ctx._wet);
+
+  droneOsc1.start();
+  droneOsc2.start();
+}
+
+// クリスタルボウル＆柔らかフェルトピアノ風の一音を鳴らす
+function playHealingNote() {
+  if (!ctx || !isPlaying) return;
+  const ch = CHAKRAS[currentIdx];
+  const now = ctx.currentTime;
+
+  // スケールからランダムに心地よい音程を選択
+  const ratio = ch.scale[Math.floor(Math.random() * ch.scale.length)];
+  const octShift = Math.random() < 0.28 ? 2.0 : 1.0;
+  const freq = ch.baseOctave * ratio * octShift;
+
+  // メイン音（正弦波）＋ 繊細な倍音（クリスタルボウル感）
+  const osc = ctx.createOscillator();
+  const overtone = ctx.createOscillator();
+  const env = ctx.createGain();
+  const overGain = ctx.createGain();
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  overtone.type = "sine";
+  overtone.frequency.setValueAtTime(freq * 2.0015, now);
+
+  const attack = 1.1 + Math.random() * 1.2 + calmLevel * 0.9;
+  const release = 4.8 + Math.random() * 3.2;
+  const peak = (0.11 - calmLevel * 0.04) * (octShift > 1 ? 0.65 : 1.0);
+
+  env.gain.setValueAtTime(0.0001, now);
+  env.gain.exponentialRampToValueAtTime(Math.max(0.015, peak), now + attack);
+  env.gain.exponentialRampToValueAtTime(0.0001, now + attack + release);
+
+  overGain.gain.setValueAtTime(0.0001, now);
+  overGain.gain.exponentialRampToValueAtTime(Math.max(0.004, peak * 0.28), now + attack * 0.7);
+  overGain.gain.exponentialRampToValueAtTime(0.0001, now + attack + release * 0.7);
+
+  osc.connect(env);
+  overtone.connect(overGain);
+  overGain.connect(env);
+
+  if (pan) {
+    pan.pan.value = (Math.random() * 2 - 1) * 0.55;
+    env.connect(pan);
+    pan.connect(ctx._dry);
+    pan.connect(ctx._wet);
+  } else {
+    env.connect(ctx._dry);
+    env.connect(ctx._wet);
+  }
+
+  osc.start(now);
+  overtone.start(now);
+  osc.stop(now + attack + release + 0.2);
+  overtone.stop(now + attack + release + 0.2);
+
+  // 次の音をスケジュール（静けさスライダーでゆったり変化）
+  const gap = (ch.noteGap + Math.random() * 2.2) * (0.75 + calmLevel * 1.15);
+  noteTimer = setTimeout(playHealingNote, gap * 1000);
+}
+
+// 周波数の響き（純正ソルフェジオ単音の極微ブレンド）
+function playPureResonancePulse(ch) {
+  if (!ctx || !isPlaying) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(ch.freq, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.032, now + 2.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 8.5);
+  osc.connect(g);
+  g.connect(ctx._wet);
+  osc.start(now);
+  osc.stop(now + 9.0);
+}
+
+// ============================================================
+// 4. AI指揮者ログ＆チャクラ切替（音を止めずに滑らか移行）
+// ============================================================
+const logList = document.getElementById("ai-log-list");
+function addLog(role, text) {
+  const map = { dir: ["AI指揮者", "tag-dir"], mus: ["音楽AI", "tag-mus"], vj: ["映像VJ", "tag-vj"] };
+  const [label, cls] = map[role];
+  const div = document.createElement("div");
+  div.className = "log-item";
+  div.innerHTML = `<span class="log-tag ${cls}">${label}</span>${text}`;
+  logList.prepend(div);
+  while (logList.children.length > 4) logList.removeChild(logList.lastChild);
+}
+
+function switchChakra(idx, byAI = false) {
+  currentIdx = idx;
+  const ch = CHAKRAS[idx];
+
+  document.getElementById("chakra-name").textContent = ch.name;
+  document.getElementById("chakra-sub").textContent = ch.sub;
+  document.documentElement.style.setProperty("--accent", ch.hex);
+
+  document.querySelectorAll(".chakra-pill").forEach((el, i) => {
+    el.classList.toggle("active", i === idx);
+  });
+
+  if (ctx && droneOsc1 && droneOsc2) {
+    const now = ctx.currentTime;
+    droneOsc1.frequency.setTargetAtTime(ch.baseOctave * 0.5, now, 1.8);
+    droneOsc2.frequency.setTargetAtTime(ch.baseOctave * 1.002, now, 1.8);
+    droneFilter.frequency.setTargetAtTime(340 + (1 - calmLevel) * 260, now, 1.5);
+    playPureResonancePulse(ch);
+  }
+
+  if (byAI) {
+    addLog("dir", `次の章へ移行 → ${ch.short}（${ch.sub.split("・")[0]}）`);
+    setTimeout(() => addLog("mus", `ドローン基音を ${ch.freq}Hz 系列へ滑らかシフト`), 600);
+    setTimeout(() => addLog("vj", `幾何学対称性を ${ch.symmetry}角へモーフィング`), 1200);
+  } else {
+    addLog("dir", `手動切替 → ${ch.short} へ音と映像を同期`);
+  }
+
+  resetAutoTimer();
+}
+
+function resetAutoTimer() {
+  const sec = parseInt(document.getElementById("sel-interval").value, 10) || 25;
+  autoCountdown = sec;
+  updateTimerLabel();
+}
+
+function updateTimerLabel() {
+  const el = document.getElementById("next-timer");
+  el.textContent = autoMode && isPlaying ? `次の自動演出: ${autoCountdown}s` : "自動切替: 停止中";
+}
+
+function startAutoConductor() {
+  clearInterval(autoTickTimer);
+  autoTickTimer = setInterval(() => {
+    if (!isPlaying || !autoMode) return;
+    autoCountdown--;
+    if (autoCountdown <= 0) {
+      const next = (currentIdx + 1) % CHAKRAS.length;
+      switchChakra(next, true);
+    } else {
+      updateTimerLabel();
+    }
+  }, 1000);
+}
+
+// ============================================================
+// 5. UIバインド＆レンダーループ
+// ============================================================
+const strip = document.getElementById("chakra-strip");
+CHAKRAS.forEach((ch, idx) => {
+  const b = document.createElement("button");
+  b.className = "chakra-pill" + (idx === currentIdx ? " active" : "");
+  b.innerHTML = `<span class="dot" style="background:${ch.hex};box-shadow:0 0 8px ${ch.hex}"></span>${ch.short}`;
+  b.onclick = () => switchChakra(idx, false);
+  strip.appendChild(b);
+});
+
+function setVolumeFromSlider() {
+  if (!ctx || !masterGain) return;
+  const v = (parseInt(document.getElementById("rng-vol").value, 10) / 100) * 0.85;
+  masterGain.gain.setTargetAtTime(isPlaying ? Math.max(0.0001, v) : 0.0001, ctx.currentTime, 0.35);
+}
+
+document.getElementById("start-btn").onclick = async () => {
+  initAudio();
+  if (ctx.state === "suspended") await ctx.resume();
+  isPlaying = true;
+  document.getElementById("start-overlay").classList.add("hidden");
+  document.getElementById("live-status").textContent = "AI LIVE ON AIR";
+  setVolumeFromSlider();
+  addLog("dir", "旅の音 AI自動ライブを起動しました");
+  switchChakra(currentIdx, true);
+  clearTimeout(noteTimer);
+  playHealingNote();
+  startAutoConductor();
+};
+
+document.getElementById("btn-play").onclick = async (e) => {
+  if (!ctx) return;
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    if (ctx.state === "suspended") await ctx.resume();
+    e.target.textContent = "⏸ 一時停止";
+    e.target.classList.add("on");
+    document.getElementById("live-status").textContent = "AI LIVE ON AIR";
+    setVolumeFromSlider();
+    clearTimeout(noteTimer);
+    playHealingNote();
+  } else {
+    e.target.textContent = "▶ 再開";
+    e.target.classList.remove("on");
+    document.getElementById("live-status").textContent = "PAUSED";
+    setVolumeFromSlider();
+    clearTimeout(noteTimer);
+  }
+  updateTimerLabel();
+};
+
+document.getElementById("btn-auto").onclick = (e) => {
+  autoMode = !autoMode;
+  e.target.textContent = autoMode ? "🤖 AI自動進行: ON" : "🤖 AI自動進行: OFF";
+  e.target.classList.toggle("on", autoMode);
+  if (autoMode) resetAutoTimer();
+  updateTimerLabel();
+};
+
+document.getElementById("sel-interval").onchange = () => resetAutoTimer();
+document.getElementById("rng-vol").oninput = setVolumeFromSlider;
+document.getElementById("rng-calm").oninput = (e) => {
+  calmLevel = parseInt(e.target.value, 10) / 100;
+  if (ctx && droneFilter) {
+    droneFilter.frequency.setTargetAtTime(240 + (1 - calmLevel) * 320, ctx.currentTime, 0.5);
+  }
+};
+
+document.getElementById("btn-log").onclick = (e) => {
+  const box = document.getElementById("ai-log-box");
+  const hide = !box.classList.contains("hidden");
+  box.classList.toggle("hidden", hide);
+  e.target.classList.toggle("active", !hide);
+};
+
+document.getElementById("btn-theater").onclick = () => document.body.classList.add("theater");
+document.getElementById("exit-theater").onclick = () => document.body.classList.remove("theater");
+
+// 60fps 描画ループ
+const freqData = new Uint8Array(128);
+const startTime = performance.now();
+
+function render(nowMs) {
+  const t = (nowMs - startTime) * 0.001;
+  const target = CHAKRAS[currentIdx];
+
+  // 滑らかカラー＆対称性モーフィング
+  for (let i = 0; i < 3; i++) {
+    vis.c1[i] += (target.c1[i] - vis.c1[i]) * 0.015;
+    vis.c2[i] += (target.c2[i] - vis.c2[i]) * 0.015;
+  }
+  vis.sym += (target.symmetry - vis.sym) * 0.015;
+
+  let rawAudio = 0, rawBass = 0;
+  if (analyser && isPlaying) {
+    analyser.getByteFrequencyData(freqData);
+    for (let i = 0; i < 40; i++) rawAudio += freqData[i];
+    for (let i = 0; i < 10; i++) rawBass += freqData[i];
+    rawAudio = (rawAudio / (40 * 255)) * 1.4;
+    rawBass = (rawBass / (10 * 255)) * 1.3;
+  }
+  vis.audio += (rawAudio - vis.audio) * 0.08;
+  vis.bass += (rawBass - vis.bass) * 0.06;
+
+  gl.uniform2f(uRes, canvas.width, canvas.height);
+  gl.uniform1f(uTime, t);
+  gl.uniform1f(uAudio, vis.audio);
+  gl.uniform1f(uBass, vis.bass);
+  gl.uniform3fv(uC1, vis.c1);
+  gl.uniform3fv(uC2, vis.c2);
+  gl.uniform1f(uSym, vis.sym);
+  gl.uniform1f(uCalm, calmLevel);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
